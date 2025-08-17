@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      body{font-family: system-ui, sans-serif; margin:20px;}
+      #cards{display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:12px;}
+      .card{border:1px solid #ddd; border-radius:12px; padding:12px;}
+    </style>
+  </head>
+  <body>
+    <h1>Analytics Dashboard</h1>
+    <div id="cards">
+      <div class="card">
+        <h3>Events / Minute</h3>
+        <div><span id="epm">0</span></div>
+      </div>
+    </div>
+    <canvas id="eventsChart"></canvas>
+    <script>
+      const ctx = document.getElementById('eventsChart').getContext('2d');
+      const data = { labels: [], datasets: [{ label: 'Events', data: [] }] };
+      const chart = new Chart(ctx, { type: 'line', data });
+      const epm = document.getElementById('epm');
+      const sock = io();
+      let buffer = 0;
+      setInterval(()=>{
+        const ts = new Date().toLocaleTimeString();
+        data.labels.push(ts);
+        data.datasets[0].data.push(buffer);
+        if (data.labels.length > 60){ data.labels.shift(); data.datasets[0].data.shift(); }
+        chart.update();
+        epm.textContent = buffer;
+        buffer = 0;
+      }, 1000 * 5);
+      sock.on('event:new', ()=>{ buffer++; });
+    </script>
+  </body>
+</html>
